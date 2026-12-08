@@ -126,4 +126,4 @@ Bug reports and pull requests are welcome. Include steps to reproduce the proble
 
 ## License
 
-This repository currently has no license file.
+OpenLookup is available under the [MIT License](LICENSE). Third-party lookup services and their data remain subject to each provider’s terms.
