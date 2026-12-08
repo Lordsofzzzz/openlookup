@@ -3,6 +3,7 @@
   <h1>OpenLookup</h1>
   <p><strong>See what public records reveal about a domain.</strong></p>
   <p>
+    <a href="https://openlookup.net">Try OpenLookup live</a> ·
     <a href="#what-you-can-look-up">Features</a> ·
     <a href="#quick-start">Quick start</a> ·
     <a href="#api">API</a> ·
@@ -75,35 +76,13 @@ Each section includes its source, fetch time, status, and whether the lookup can
 
 GitHub Actions builds and publishes separate ARM64 images to GitHub Container Registry (GHCR). Helm defines the Kubernetes workloads and services, and Cloudflare Tunnel provides public access using an outbound connection from the cluster.
 
-### Build and release
+![Deployment diagram showing the ARM64 image release pipeline and the request path through Cloudflare Tunnel, Nginx, and FastAPI.](docs/deployment.svg)
 
-```mermaid
-flowchart LR
-    Main["Commit on main"] --> Checks["App checks and Helm validation"]
-    Main --> Scan["Trivy filesystem scan"]
-    Checks --> Build["QEMU and Docker Buildx<br/>Build frontend and backend for ARM64"]
-    Build --> Registry["Push both images to GHCR<br/>main-&lt;short SHA&gt;"]
-    Registry --> Values["Commit both image tags<br/>to charts/values.yaml"]
-    Values -->|Apply chart to cluster| K8s["Kubernetes"]
-```
+### Build and release
 
 The workflow runs backend lint, format, and unit tests, frontend lint and build, and Helm lint and template rendering. Trivy scans the repository for dependency vulnerabilities and secrets in a parallel job. The image-publishing job depends on the app and Helm checks. Publishing ends with a chart tag commit. Applying the chart to the cluster is a separate step. [GitHub Actions workflow](.github/workflows/CI.yaml)
 
 ### Request path
-
-```mermaid
-flowchart LR
-    Browser["Browser"] -->|HTTPS| Edge["Cloudflare"]
-    subgraph Cluster["Kubernetes cluster"]
-        Tunnel["cloudflared"]
-        Web["openlookup-web :80<br/>Nginx serves Vue"]
-        API["openlookup-api :8000<br/>FastAPI"]
-        Tunnel --> Web
-        Web -->|/api| API
-    end
-    Edge -->|Cloudflare Tunnel| Tunnel
-    API --> Providers["DNS resolvers and public data providers"]
-```
 
 Nginx disables buffering for API traffic so server-sent events reach the browser as each lookup section finishes. The chart configures HTTP readiness and liveness probes and resource requests and limits. Each API process caches successful lookups in memory. [Helm chart](charts/) · [Nginx configuration](web/nginx.conf.template)
 
