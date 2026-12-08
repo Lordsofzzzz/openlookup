@@ -74,19 +74,19 @@ Each section includes its source, fetch time, status, and whether the lookup can
 
 ## Deployment
 
-GitHub Actions builds and publishes separate ARM64 images to GitHub Container Registry (GHCR). Helm defines the Kubernetes workloads and services, and Cloudflare Tunnel provides public access using an outbound connection from the cluster.
+OpenLookup runs on K3s on a Raspberry Pi 5. Flux CD runs on the same Pi and keeps the deployment in sync with Git. GitHub Actions builds and publishes separate ARM64 images to GitHub Container Registry (GHCR). Helm defines the Kubernetes workloads and services, and Cloudflare Tunnel provides public access using an outbound connection from the cluster.
 
-![Deployment diagram showing the ARM64 image release pipeline and the request path through Cloudflare Tunnel, Nginx, and FastAPI.](docs/deployment.svg)
+![Deployment diagram showing the ARM64 image release pipeline and the request path through Cloudflare Tunnel to Nginx and FastAPI on the Raspberry Pi 5 K3s cluster.](docs/deployment.svg)
 
 ### Build and release
 
-The workflow runs backend lint, format, and unit tests, frontend lint and build, and Helm lint and template rendering. Trivy scans the repository for dependency vulnerabilities and secrets in a parallel job. The image-publishing job depends on the app and Helm checks. Publishing ends with a chart tag commit. Applying the chart to the cluster is a separate step. [GitHub Actions workflow](.github/workflows/CI.yaml)
+The workflow runs backend lint, format, and unit tests, frontend lint and build, and Helm lint and template rendering. Trivy scans the repository for dependency vulnerabilities and secrets in a parallel job. The image-publishing job depends on the app and Helm checks. After both images are published, CI commits their tags to `charts/values.yaml`. Flux CD reconciles the K3s deployment with the updated chart. [GitHub Actions workflow](.github/workflows/CI.yaml)
 
 ### Request path
 
 Nginx disables buffering for API traffic so server-sent events reach the browser as each lookup section finishes. The chart configures HTTP readiness and liveness probes and resource requests and limits. Each API process caches successful lookups in memory. [Helm chart](charts/) · [Nginx configuration](web/nginx.conf.template)
 
-### Deploy with Helm
+### Self-host with Helm
 
 Use an ARM64 Kubernetes cluster with access to the published GHCR images. The default image tags are in [`charts/values.yaml`](charts/values.yaml).
 

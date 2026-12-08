@@ -20,9 +20,11 @@
 <path d="M430 135 h27" fill="none" stroke="#a7e66b" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M626 135 h27" fill="none" stroke="#a7e66b" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M765 170 v65" fill="none" stroke="#a7e66b" stroke-width="2" marker-end="url(#arrow)"/>
-<text x="613" y="209" font-size="16" font-weight="400" fill="#f1f5ed">Apply Helm chart</text>
+<text x="613" y="209" font-size="16" font-weight="400" fill="#f1f5ed">Sync from Git</text>
 <rect x="302" y="244" width="570" height="163" rx="12" fill="#18261d" stroke="#76976e" stroke-dasharray="6 4"/>
-<text x="320" y="274" font-size="15" font-weight="700" fill="#a7e66b">KUBERNETES CLUSTER</text>
+<text x="320" y="274" font-size="15" font-weight="700" fill="#a7e66b">RASPBERRY PI 5 · K3s</text>
+<rect x="655" y="252" width="200" height="34" rx="7" fill="#203027" stroke="#516653"/>
+<text x="669" y="275" font-size="16" fill="#f1f5ed">Flux CD controller</text>
 <text x="28" y="274" font-size="15" font-weight="700" fill="#a7e66b">REQUEST PATH</text>
 <rect x="28" y="303" width="110" height="70" rx="9" fill="#203027" stroke="#516653"/>
 <text x="41" y="331" font-size="19" font-weight="700" fill="#f1f5ed">Browser</text>
