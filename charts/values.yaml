@@ -9,7 +9,7 @@ api:
       memory: 512Mi
   image:
     repository: ghcr.io/lordsofzzzz/openlookup-backend
-    tag: main-c722fa2
+    tag: main-7509762
 
 web:
   replicas: 1
@@ -22,7 +22,7 @@ web:
       memory: 256Mi
   image:
     repository: ghcr.io/lordsofzzzz/openlookup-frontend
-    tag: main-c722fa2
+    tag: main-7509762
 
 cloudflared:
   enabled: true
