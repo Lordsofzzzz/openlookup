@@ -79,7 +79,7 @@ async def _one(address: str, client: httpx.AsyncClient) -> tuple[dict[str, Any],
 async def lookup(
     domain: str, resolver: DNSResolverPool, client: httpx.AsyncClient
 ) -> tuple[str, dict[str, Any]]:
-    addresses = await resolve_public_addresses(domain, resolver)
+    addresses, dns_errors = await resolve_public_addresses(domain, resolver)
     truncated = len(addresses) > _MAX_HOSTS
     selected = [str(address) for address in addresses[:_MAX_HOSTS]]
     results = await asyncio.gather(*(_one(address, client) for address in selected))
@@ -92,4 +92,8 @@ async def lookup(
     ]
     if selected and len(errors) == len(selected):
         raise httpx.TransportError("InternetDB unavailable.")
-    return _SOURCE, {"hosts": hosts, "truncated": truncated, "errors": errors}
+    return _SOURCE, {
+        "hosts": hosts,
+        "truncated": truncated,
+        "errors": dns_errors + errors,
+    }

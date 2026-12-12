@@ -96,8 +96,8 @@ async def _asn_name(asn: str, resolver: dns.asyncresolver.Resolver) -> str | Non
 
 async def resolve_public_addresses(
     domain: str, resolver: DNSResolverPool
-) -> list[ipaddress.IPv4Address | ipaddress.IPv6Address]:
-    """Return sorted public A/AAAA addresses; raise TimeoutError if DNS is down."""
+) -> tuple[list[ipaddress.IPv4Address | ipaddress.IPv6Address], list[str]]:
+    """Return public addresses and partial DNS errors. Raise on total failure."""
     resolved = await asyncio.gather(
         resolver.resolve(domain, "A"),
         resolver.resolve(domain, "AAAA"),
@@ -106,7 +106,10 @@ async def resolve_public_addresses(
         raise TimeoutError("DNS resolver did not respond.")
 
     addresses: set[ipaddress.IPv4Address | ipaddress.IPv6Address] = set()
-    for group in resolved:
+    errors = []
+    for record_type, group in zip(("A", "AAAA"), resolved, strict=True):
+        if any(resolver.is_failure(answer) for answer in group):
+            errors.append(f"Some {record_type} record lookups failed.")
         for answer in group:
             if resolver.is_failure(answer) or isinstance(answer, dns.resolver.NXDOMAIN):
                 continue
@@ -120,11 +123,13 @@ async def resolve_public_addresses(
                 if address.is_global:
                     addresses.add(address)
 
-    return sorted(addresses, key=lambda address: (address.version, int(address)))
+    return sorted(
+        addresses, key=lambda address: (address.version, int(address))
+    ), errors
 
 
 async def lookup(domain: str, resolver: DNSResolverPool) -> tuple[str, dict[str, Any]]:
-    public_addresses = await resolve_public_addresses(domain, resolver)
+    public_addresses, errors = await resolve_public_addresses(domain, resolver)
 
     asn_resolver = _system_resolver()
     asn_results = await asyncio.gather(
@@ -133,10 +138,9 @@ async def lookup(domain: str, resolver: DNSResolverPool) -> tuple[str, dict[str,
     seen: set[tuple[str, str]] = set()
     networks: list[dict[str, str | None]] = []
     address_asns: list[dict[str, Any]] = []
-    errors = []
-    for address, (records, failed) in zip(public_addresses, asn_results, strict=True):
-        if failed and not errors:
-            errors.append("Some ASN lookups failed.")
+    if any(failed for _, failed in asn_results):
+        errors.append("Some ASN lookups failed.")
+    for address, (records, _) in zip(public_addresses, asn_results, strict=True):
         asns: dict[str, dict[str, str | None]] = {}
         for record in records:
             asn = str(record["asn"])

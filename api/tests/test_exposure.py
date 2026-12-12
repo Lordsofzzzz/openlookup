@@ -1,10 +1,13 @@
 import json
+from dataclasses import replace
 from unittest import IsolatedAsyncioTestCase
+from unittest.mock import patch
 
 import httpx
 
 from providers.dns_resolver import DNSResolverPool
 from providers.exposure import lookup
+from services.lookup import LookupService
 
 
 class _Record:
@@ -108,3 +111,40 @@ class ExposureTest(IsolatedAsyncioTestCase):
 
         self.assertEqual(len(data["hosts"]), 10)
         self.assertTrue(data["truncated"])
+
+
+class AddressCacheTest(IsolatedAsyncioTestCase):
+    async def test_partial_dns_is_retried_then_complete_results_are_cached(self):
+        resolver = _Resolver(a=["8.8.8.8"])
+        complete = resolver.resolve
+
+        async def partial(name, record_type):
+            if record_type == "AAAA":
+                return [TimeoutError()]
+            return await complete(name, record_type)
+
+        transport = httpx.MockTransport(lambda request: httpx.Response(404))
+        async with httpx.AsyncClient(transport=transport) as client:
+            service = LookupService(client, resolver, capacity=1)
+            for key in ("ip", "exposure"):
+                with (
+                    self.subTest(section=key),
+                    patch("providers.ip._asn_record", return_value=([], False)),
+                ):
+                    service.sections[key] = replace(service.sections[key], cache_ttl=60)
+                    with patch.object(resolver, "resolve", side_effect=partial):
+                        result = await service.lookup_section("example.com", key)
+                    self.assertEqual(result.status, "ok")
+                    self.assertTrue(result.retryable)
+                    if key == "ip":
+                        self.assertEqual(result.data["addresses"], ["8.8.8.8"])
+                    else:
+                        self.assertEqual(result.data["hosts"][0]["ip"], "8.8.8.8")
+
+                    with patch.object(resolver, "resolve", wraps=complete) as resolve:
+                        recovered = await service.lookup_section("example.com", key)
+                        self.assertEqual(recovered.status, "ok")
+                        self.assertFalse(recovered.retryable)
+                        self.assertEqual(resolve.await_count, 2)
+                        await service.lookup_section("example.com", key)
+                        self.assertEqual(resolve.await_count, 2)

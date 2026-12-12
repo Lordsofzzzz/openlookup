@@ -31,7 +31,7 @@ class IPLookupTest(IsolatedAsyncioTestCase):
         with (
             patch(
                 "providers.ip.resolve_public_addresses",
-                new=AsyncMock(return_value=addresses),
+                new=AsyncMock(return_value=(addresses, [])),
             ),
             patch(
                 "providers.ip._asn_record",
@@ -62,7 +62,7 @@ class IPLookupTest(IsolatedAsyncioTestCase):
         with (
             patch(
                 "providers.ip.resolve_public_addresses",
-                new=AsyncMock(return_value=[address]),
+                new=AsyncMock(return_value=([address], [])),
             ),
             patch(
                 "providers.ip._asn_record",
@@ -79,7 +79,7 @@ class IPLookupTest(IsolatedAsyncioTestCase):
         with (
             patch(
                 "providers.ip.resolve_public_addresses",
-                new=AsyncMock(return_value=[address]),
+                new=AsyncMock(return_value=([address], [])),
             ),
             patch(
                 "providers.ip._asn_record",
